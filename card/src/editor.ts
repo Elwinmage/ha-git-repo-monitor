@@ -2,7 +2,7 @@
 
 import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { translator } from "./i18n";
-import { MONITOR_ID, repoKey, type CardConfig, type Hass, type RepoPayload } from "./types";
+import { MONITOR_ID, SORTS, repoKey, type CardConfig, type Hass, type RepoPayload } from "./types";
 
 type Translate = (key: string) => string;
 
@@ -23,10 +23,7 @@ export function configSchema(t: Translate): unknown[] {
       selector: {
         select: {
           mode: "dropdown",
-          options: [
-            { value: "status", label: t("editor.sort.status") },
-            { value: "name", label: t("editor.sort.name") },
-          ],
+          options: SORTS.map((value) => ({ value, label: t(`editor.sort.${value}`) })),
         },
       },
     },

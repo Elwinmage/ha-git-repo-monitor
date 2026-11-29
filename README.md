@@ -25,7 +25,7 @@ The project has two parts in one repository:
 
 Local data: branch, upstream, commits to push/pull, uncommitted changes, last tag, last commit, version from `manifest.json` or `package.json`, coverage read from `reports/coverage.xml` (Cobertura format: the tests are never run by the daemon).
 
-GitHub data: latest run of each workflow, latest release and commits since, open pull requests (Dependabot ones counted separately), issues, stars and forks.
+GitHub data: latest run of each workflow, latest release and commits since, open pull requests, split between the ones people opened and the automatic ones (Dependabot, GitHub Actions and any other bot), issues, stars and forks.
 
 Active installs: taken from the public file of Home Assistant analytics, for repositories containing an integration (`custom_components/<domain>/manifest.json`). Only users who enabled usage analytics are counted; cards and blueprints have no figure.
 
@@ -177,7 +177,7 @@ host: alare                # only this machine (default: all)
 repos:                     # only these repositories, in this order (default: all of them)
   - alare/ha-reef-card
   - alare/ha-reefbeat-component
-sort: status               # status (problems first) | name
+sort: status               # status (problems first) | name | unreleased | user_prs
 show_ok: true              # show up-to-date repositories
 expand_problems: false     # expand repositories whose CI failed
 compact: false             # one line per repository
@@ -188,7 +188,11 @@ show_stars: true
 show_installs: true
 ```
 
-Everything can be set in the visual editor, the list of repositories included: add the ones you want, then move them up or down until the order suits you. An empty list shows them all, sorted by `sort`; a list set here wins over `sort`. An entry can also be a bare directory name (`ha-reef-card`) to match it on every host. Click a row to see the failed workflows, the last commit, the latest release, the installs per version and the *Refresh*, *Fetch* and *Re-run failed* buttons.
+Everything can be set in the visual editor, the list of repositories included: add the ones you want, then move them up or down until the order suits you. An empty list shows them all, sorted by `sort`; a list set here wins over `sort`. An entry can also be a bare directory name (`ha-reef-card`) to match it on every host. Click a row to see the failed workflows, the open pull requests, the last commit, the latest release, the installs per version and the *Refresh*, *Fetch* and *Re-run failed* buttons.
+
+Two of the sort orders answer a question rather than list names: `unreleased` puts the repositories with the most commits since their last release first — the ones worth releasing — and `user_prs` the ones with the most pull requests opened by people.
+
+Pull requests opened by people are shown in red, with the number of automatic ones (Dependabot, GitHub Actions, Renovate…) beside them in grey behind a robot icon, so a contribution waiting for you never hides behind a stack of dependency bumps.
 
 ## MQTT topics
 

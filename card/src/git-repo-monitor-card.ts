@@ -2,7 +2,17 @@ import { LitElement, html, css, nothing, type PropertyValues, type TemplateResul
 import { translator } from "./i18n";
 // Importing the editor also registers <git-repo-monitor-card-editor>.
 import { configSchema } from "./editor";
-import { MONITOR_ID, repoRank, type CardConfig, type Hass, type RepoPayload } from "./types";
+import {
+  MONITOR_ID,
+  assertSort,
+  pullCounts,
+  repoRank,
+  unreleasedCount,
+  type CardConfig,
+  type Hass,
+  type Pull,
+  type RepoPayload,
+} from "./types";
 
 const VERSION = "0.2.0";
 const STATUS_ENTITY_RE = /^sensor\.git_.+_status$/;
@@ -89,9 +99,7 @@ class GitRepoMonitorCard extends LitElement {
     return {
       schema: configSchema(t),
       computeLabel: (schema: { name: string }) => t(`editor.${schema.name}`),
-      assertConfig: (config: CardConfig) => {
-        if (config.sort && !["status", "name"].includes(config.sort)) throw new Error("sort: status | name");
-      },
+      assertConfig: (config: CardConfig) => assertSort(config.sort),
     };
   }
 
@@ -99,6 +107,7 @@ class GitRepoMonitorCard extends LitElement {
     if (!config) throw new Error("Invalid configuration");
     if (config.repos !== undefined && !(Array.isArray(config.repos) && config.repos.every((r) => typeof r === "string")))
       throw new Error('repos: list of "<host>/<repo>" or "<repo>" names');
+    assertSort(config.sort);
     this._config = { ...DEFAULTS, ...config };
   }
 
@@ -138,12 +147,28 @@ class GitRepoMonitorCard extends LitElement {
         .map((item) => item.row);
     }
     return visible.sort((a, b) => {
-      if (this._config.sort === "status") {
-        const diff = (SEVERITY[a.status] ?? 9) - (SEVERITY[b.status] ?? 9);
-        if (diff) return diff;
-      }
-      return a.data.name.localeCompare(b.data.name);
+      // Every sort order falls back to the name, so the list never jumps around.
+      const diff = this._compare(a, b);
+      return diff || a.data.name.localeCompare(b.data.name);
     });
+  }
+
+  /** Difference between two rows for the configured sort order; 0 when they are equivalent. */
+  private _compare(a: Row, b: Row): number {
+    switch (this._config.sort) {
+      case "status":
+        return (SEVERITY[a.status] ?? 9) - (SEVERITY[b.status] ?? 9);
+      case "unreleased":
+        // Most commits since the last release first: those are the releases worth cutting.
+        return unreleasedCount(b.data) - unreleasedCount(a.data);
+      case "user_prs": {
+        const left = pullCounts(a.data.remote);
+        const right = pullCounts(b.data.remote);
+        return right.user - left.user || right.total - left.total;
+      }
+      default:
+        return 0;
+    }
   }
 
   protected willUpdate(changed: PropertyValues): void {
@@ -221,6 +246,7 @@ class GitRepoMonitorCard extends LitElement {
     const ci = data.ci ?? { total: 0, ok: 0, failed: 0, running: 0 };
     const ciClass = ci.failed ? "bad" : ci.running ? "run" : ci.ok === ci.total ? "good" : "warn";
     const unreleased = remote.unreleased_commits ?? 0;
+    const prs = pullCounts(remote);
     const coverage = local.coverage;
 
     return html`
@@ -249,9 +275,14 @@ class GitRepoMonitorCard extends LitElement {
               ${local.behind
                 ? html`<span class="flag warn" title=${t("behind")}>↓${local.behind}</span>`
                 : nothing}
-              ${remote.open_prs
-                ? html`<span class="flag" title=${t("prs")}
-                    ><ha-icon icon="mdi:source-pull"></ha-icon>${remote.open_prs}</span
+              ${prs.user
+                ? html`<span class="flag bad" title=${t("user_prs")}
+                    ><ha-icon icon="mdi:source-pull"></ha-icon>${prs.user}</span
+                  >`
+                : nothing}
+              ${prs.bot
+                ? html`<span class="flag bot" title=${t("bot_prs")}
+                    ><ha-icon icon="mdi:robot"></ha-icon>${prs.bot}</span
                   >`
                 : nothing}
               ${row.status !== "ok" ? html`<span class="status-label">${t(`status.${row.status}`)}</span>` : nothing}
@@ -300,6 +331,8 @@ class GitRepoMonitorCard extends LitElement {
     const workflows = (remote.workflows ?? []).filter((w) => !SUCCESS.has(w.state));
     const versions = Object.entries(data.installs?.versions ?? {}).slice(0, 5);
     const release = remote.latest_release;
+    const prs = pullCounts(remote);
+    const pulls = remote.pulls ?? [];
 
     return html`
       <div class="details">
@@ -317,6 +350,12 @@ class GitRepoMonitorCard extends LitElement {
                     </div>`,
                   )
                 : html`<div class="muted">${t("all_green")}</div>`}
+            </div>`
+          : nothing}
+        ${pulls.length
+          ? html`<div class="section">
+              <div class="label">${t("pull_requests")}</div>
+              ${pulls.map((pull) => this._renderPull(pull))}
             </div>`
           : nothing}
         <div class="grid">
@@ -340,9 +379,10 @@ class GitRepoMonitorCard extends LitElement {
                 </div>
                 <div class="label">GitHub</div>
                 <div>
-                  ${remote.open_prs ?? 0} ${t("prs")}${remote.dependabot_prs
-                    ? ` (${remote.dependabot_prs} ${t("dependabot")})`
-                    : ""}
+                  ${prs.total} ${t("prs")}${prs.total
+                    ? html` (<span class="pr-user">${prs.user} ${t("from_people")}</span>, ${prs.bot}
+                        ${t("automatic")})`
+                    : nothing}
                   · ${remote.open_issues ?? 0} ${t("issues")}
                 </div>`
             : nothing}
@@ -373,6 +413,21 @@ class GitRepoMonitorCard extends LitElement {
               </button>`
             : nothing}
         </div>
+      </div>
+    `;
+  }
+
+  private _renderPull(pull: Pull): TemplateResult {
+    const t = this._t;
+    const label = `#${pull.number}`;
+    return html`
+      <div class="pull ${pull.bot ? "bot" : "user"}">
+        <ha-icon icon=${pull.bot ? "mdi:robot" : "mdi:account"}></ha-icon>
+        ${pull.url
+          ? html`<a class="num" href=${pull.url} target="_blank" rel="noreferrer">${label}</a>`
+          : html`<span class="num">${label}</span>`}
+        <span class="pull-title">${pull.title}</span>
+        <span class="muted">${pull.author ?? ""}${pull.draft ? ` · ${t("draft")}` : ""}</span>
       </div>
     `;
   }
@@ -516,6 +571,13 @@ class GitRepoMonitorCard extends LitElement {
     .flag.warn {
       color: var(--grm-warn);
     }
+    .flag.bad {
+      color: var(--grm-bad);
+      font-weight: 500;
+    }
+    .flag.bot {
+      color: var(--grm-muted);
+    }
     .status-label {
       font-weight: 500;
     }
@@ -622,6 +684,36 @@ class GitRepoMonitorCard extends LitElement {
     }
     .muted {
       color: var(--grm-muted);
+    }
+    .pull {
+      display: flex;
+      gap: 6px;
+      align-items: baseline;
+      padding: 2px 0;
+      min-width: 0;
+    }
+    .pull .num {
+      font-family: var(--code-font-family, monospace);
+      text-decoration: none;
+    }
+    .pull.user .num,
+    .pull.user ha-icon {
+      color: var(--grm-bad);
+      font-weight: 500;
+    }
+    .pull.bot .num,
+    .pull.bot ha-icon {
+      color: var(--grm-muted);
+    }
+    .pull-title {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .pr-user {
+      color: var(--grm-bad);
+      font-weight: 500;
     }
     code {
       font-size: 0.9em;

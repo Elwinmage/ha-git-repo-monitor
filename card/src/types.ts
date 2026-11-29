@@ -2,12 +2,26 @@
 
 export const MONITOR_ID = "git_repo_monitor";
 
+/** Sort orders offered by the card, in the order they appear in the editor. */
+export const SORTS = ["status", "name", "unreleased", "user_prs"] as const;
+export type SortMode = (typeof SORTS)[number];
+
 export interface Workflow {
   name: string;
   state: string;
   branch?: string | null;
   event?: string | null;
   url?: string | null;
+}
+
+export interface Pull {
+  number: number;
+  title: string;
+  author: string | null;
+  bot: boolean;
+  draft?: boolean;
+  url?: string | null;
+  updated_at?: string | null;
 }
 
 export interface RepoPayload {
@@ -38,7 +52,10 @@ export interface RepoPayload {
     forks?: number;
     open_issues?: number;
     open_prs?: number;
+    user_prs?: number;
+    bot_prs?: number;
     dependabot_prs?: number;
+    pulls?: Pull[];
     latest_release?: { tag: string; published_at: string; url: string } | null;
     unreleased_commits?: number | null;
     workflows?: Workflow[];
@@ -57,7 +74,7 @@ export interface CardConfig {
   host?: string;
   // Repositories to display, in that order ("<host>/<repo>" or just "<repo>"); empty means all of them.
   repos?: string[];
-  sort?: "status" | "name";
+  sort?: SortMode;
   show_ok?: boolean;
   expand_problems?: boolean;
   compact?: boolean;
@@ -79,6 +96,26 @@ export interface Hass {
   locale?: { language: string };
   language?: string;
   callService(domain: string, service: string, data: Record<string, unknown>): Promise<unknown>;
+}
+
+/** Reject a sort order the card does not know, for configurations written in YAML. */
+export function assertSort(sort: unknown): void {
+  if (sort !== undefined && !SORTS.includes(sort as SortMode)) throw new Error(`sort: ${SORTS.join(" | ")}`);
+}
+
+/**
+ * Open pull requests split between people and automations. Falls back to the Dependabot
+ * count alone when the daemon is older than this card.
+ */
+export function pullCounts(remote: RepoPayload["remote"] | undefined): { total: number; user: number; bot: number } {
+  const total = remote?.open_prs ?? 0;
+  const bot = remote?.bot_prs ?? remote?.dependabot_prs ?? 0;
+  return { total, bot, user: remote?.user_prs ?? Math.max(total - bot, 0) };
+}
+
+/** Commits on the default branch since the last release; -1 when it cannot be known. */
+export function unreleasedCount(data: RepoPayload): number {
+  return data.remote?.unreleased_commits ?? data.local?.commits_since_tag ?? -1;
 }
 
 /** Stable identifier of a repository inside the card configuration. */

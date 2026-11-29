@@ -14,7 +14,16 @@ from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
 
 from git_repo_monitor.analytics import fetch_analytics, installs_for
-from git_repo_monitor.github import GitHubClient, GitHubError, ci_summary, collect_remote, summarize_runs
+from git_repo_monitor.github import (
+    MAX_PULLS,
+    GitHubClient,
+    GitHubError,
+    ci_summary,
+    collect_remote,
+    is_bot,
+    summarize_pulls,
+    summarize_runs,
+)
 from git_repo_monitor.webhook import classify, make_app, verify_signature
 
 Routes = dict[str, Any]
@@ -131,8 +140,8 @@ async def test_collect_remote_full(api: Callable[[Routes], Any]) -> None:
                 "workflow_runs": [{"name": "CI", "conclusion": "success", "id": 9}]
             },
             "GET /repos/o/r/pulls?state=open&per_page=100": [
-                {"user": {"login": "dependabot[bot]"}},
-                {"user": None},
+                {"number": 7, "title": "Bump lit", "user": {"login": "dependabot[bot]"}},
+                {"number": 8, "title": "Fix the pump", "user": None},
             ],
         }
     )
@@ -141,10 +150,58 @@ async def test_collect_remote_full(api: Callable[[Routes], Any]) -> None:
     assert remote["stars"] == 12
     assert remote["stars_baseline"] == 10
     assert remote["open_issues"] == 1
-    assert (remote["open_prs"], remote["dependabot_prs"]) == (2, 1)
+    assert (remote["open_prs"], remote["user_prs"], remote["bot_prs"], remote["dependabot_prs"]) == (2, 1, 1, 1)
+    assert [pull["number"] for pull in remote["pulls"]] == [8, 7]
     assert remote["latest_release"]["tag"] == "v1.0"
     assert remote["unreleased_commits"] == 4
     assert remote["ci"] == {"total": 1, "ok": 1, "failed": 0, "running": 0}
+
+
+def test_is_bot() -> None:
+    assert is_bot(None) is False
+    assert is_bot({"login": "someone"}) is False
+    assert is_bot({"login": "dependabot[bot]"}) is True
+    # A bot the project never heard of, recognised by its login or by its account type.
+    assert is_bot({"login": "renovate[bot]"}) is True
+    assert is_bot({"login": "buildbot", "type": "Bot"}) is True
+
+
+def test_summarize_pulls_splits_people_and_automations() -> None:
+    summary = summarize_pulls(
+        [
+            {"number": 1, "title": "Bump lit", "user": {"login": "dependabot[bot]"}, "updated_at": "2026-01-01"},
+            {"number": 2, "title": "Release", "user": {"login": "github-actions[bot]"}, "updated_at": "2026-01-03"},
+            {"number": 3, "title": "Pin deps", "user": {"login": "renovate[bot]"}, "updated_at": "2026-01-02"},
+            {"number": 4, "title": "Nightly", "user": {"login": "buildbot", "type": "Bot"}},
+            {
+                "number": 5,
+                "title": "Fix the pump",
+                "user": {"login": "someone"},
+                "updated_at": "2026-01-04",
+                "draft": True,
+                "html_url": "https://github.com/o/r/pull/5",
+            },
+            {"number": 6, "title": "Docs", "user": None, "updated_at": "2026-01-05"},
+        ]
+    )
+    assert (summary["open_prs"], summary["user_prs"], summary["bot_prs"], summary["dependabot_prs"]) == (6, 2, 4, 1)
+    # People first, then the most recently updated ones.
+    assert [pull["number"] for pull in summary["pulls"]] == [6, 5, 2, 3, 1, 4]
+    assert summary["pulls"][1] == {
+        "number": 5,
+        "title": "Fix the pump",
+        "author": "someone",
+        "bot": False,
+        "draft": True,
+        "url": "https://github.com/o/r/pull/5",
+        "updated_at": "2026-01-04",
+    }
+
+
+def test_summarize_pulls_caps_the_detailed_list() -> None:
+    summary = summarize_pulls([{"number": n, "user": {"login": "someone"}} for n in range(MAX_PULLS + 5)])
+    assert summary["user_prs"] == MAX_PULLS + 5
+    assert len(summary["pulls"]) == MAX_PULLS
 
 
 async def test_collect_remote_minimal(api: Callable[[Routes], Any]) -> None:

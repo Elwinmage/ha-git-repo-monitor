@@ -25,7 +25,7 @@ Il progetto ha due parti in un unico repository:
 
 Dati locali: ramo, ramo remoto, commit da inviare o scaricare, modifiche non committate, ultimo tag, ultimo commit, versione dal `manifest.json` o dal `package.json`, copertura letta in `reports/coverage.xml` (formato Cobertura: il servizio non esegue mai i test).
 
-Dati GitHub: ultima esecuzione di ogni workflow, ultima release e commit successivi, pull request aperte (quelle di Dependabot contate a parte), issue, stelle e fork.
+Dati GitHub: ultima esecuzione di ogni workflow, ultima release e commit successivi, pull request aperte, divise tra quelle di persone e quelle automatiche (Dependabot, GitHub Actions e qualsiasi altro bot), issue, stelle e fork.
 
 Installazioni attive: prese dal file pubblico delle statistiche di Home Assistant, per i repository che contengono un'integrazione (`custom_components/<dominio>/manifest.json`). Contano solo gli utenti che hanno attivato le statistiche di utilizzo; schede e blueprint non hanno un numero.
 
@@ -177,7 +177,7 @@ host: alare                # solo questa macchina (predefinito: tutte)
 repos:                     # solo questi repository, in quest'ordine (predefinito: tutti)
   - alare/ha-reef-card
   - alare/ha-reefbeat-component
-sort: status               # status (problemi prima) | name
+sort: status               # status (problemi prima) | name | unreleased | user_prs
 show_ok: true              # mostra i repository aggiornati
 expand_problems: false     # espandi i repository con CI fallita
 compact: false             # una riga per repository
@@ -188,7 +188,11 @@ show_stars: true
 show_installs: true
 ```
 
-Tutto si regola nell'editor visuale, compresa la lista dei repository: aggiunga quelli che vuole, poi li sposti su o giù fino a ottenere l'ordine desiderato. Lista vuota: tutti i repository, ordinati secondo `sort`; una lista compilata prevale su `sort`. Una voce può anche essere un semplice nome di directory (`ha-reef-card`), per riconoscerlo su qualsiasi macchina. Un clic su una riga mostra i workflow falliti, l'ultimo commit, l'ultima release, le installazioni per versione e i pulsanti *Aggiorna*, *Fetch* e *Rilancia i fallimenti*.
+Tutto si regola nell'editor visuale, compresa la lista dei repository: aggiunga quelli che vuole, poi li sposti su o giù fino a ottenere l'ordine desiderato. Lista vuota: tutti i repository, ordinati secondo `sort`; una lista compilata prevale su `sort`. Una voce può anche essere un semplice nome di directory (`ha-reef-card`), per riconoscerlo su qualsiasi macchina. Un clic su una riga mostra i workflow falliti, le pull request aperte, l'ultimo commit, l'ultima release, le installazioni per versione e i pulsanti *Aggiorna*, *Fetch* e *Rilancia i fallimenti*.
+
+Due ordinamenti rispondono a una domanda invece di mettere in fila dei nomi: `unreleased` porta in cima i repository con più commit dall'ultima release — quelli per cui conviene pubblicare una nuova versione — e `user_prs` quelli con più pull request aperte da persone.
+
+Le pull request di persone sono mostrate in rosso, mentre il numero di quelle automatiche (Dependabot, GitHub Actions, Renovate…) resta accanto in grigio dietro un'icona di robot: un contributo che la aspetta non si nasconde più dietro una pila di aggiornamenti di versione.
 
 ## Topic MQTT
 

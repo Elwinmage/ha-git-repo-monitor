@@ -16,6 +16,11 @@ OK_CONCLUSIONS = {"success", "skipped", "neutral"}
 FAILED_CONCLUSIONS = {"failure", "cancelled", "startup_failure", "timed_out"}
 RUNNING_STATUSES = {"queued", "in_progress", "waiting", "requested", "pending"}
 DEPENDABOT_LOGIN = "dependabot[bot]"
+# Pull requests opened by these accounts, by any "<name>[bot]" login or by an account of
+# type "Bot" are automatic; every other one was opened by a person.
+BOT_LOGINS = {DEPENDABOT_LOGIN, "github-actions[bot]"}
+# Pull requests detailed in the payload; the counts always cover all of them.
+MAX_PULLS = 10
 
 
 class GitHubError(Exception):
@@ -113,6 +118,49 @@ def summarize_runs(runs: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(latest.values(), key=lambda item: item["name"].lower())
 
 
+def is_bot(user: dict[str, Any] | None) -> bool:
+    """True when a pull request was opened by an automation rather than by a person."""
+    user = user or {}
+    login = user.get("login") or ""
+    return login in BOT_LOGINS or login.endswith("[bot]") or user.get("type") == "Bot"
+
+
+def summarize_pulls(pulls: list[dict[str, Any]]) -> dict[str, Any]:
+    """Split the open pull requests between automations and people."""
+    details: list[dict[str, Any]] = []
+    bots = 0
+    dependabot = 0
+    for pull in pulls:
+        user = pull.get("user") or {}
+        bot = is_bot(user)
+        if bot:
+            bots += 1
+            if user.get("login") == DEPENDABOT_LOGIN:
+                dependabot += 1
+        details.append(
+            {
+                "number": pull.get("number"),
+                "title": pull.get("title"),
+                "author": user.get("login"),
+                "bot": bot,
+                "draft": bool(pull.get("draft")),
+                "url": pull.get("html_url"),
+                "updated_at": pull.get("updated_at"),
+            }
+        )
+    # People first, since those are the ones waiting for you, and the most recently
+    # updated first inside each group: two stable sorts, applied in reverse order.
+    details.sort(key=lambda pull: pull["updated_at"] or "", reverse=True)
+    details.sort(key=lambda pull: pull["bot"])
+    return {
+        "open_prs": len(pulls),
+        "user_prs": len(pulls) - bots,
+        "bot_prs": bots,
+        "dependabot_prs": dependabot,
+        "pulls": details[:MAX_PULLS],
+    }
+
+
 def ci_summary(workflows: list[dict[str, Any]]) -> dict[str, int]:
     ok = sum(1 for w in workflows if w["state"] in OK_CONCLUSIONS)
     failed = sum(1 for w in workflows if w["state"] in FAILED_CONCLUSIONS)
@@ -140,9 +188,7 @@ async def collect_remote(client: GitHubClient, full_name: str, previous: dict[st
     workflows = summarize_runs((runs or {}).get("workflow_runs", []))
 
     pulls, _ = await client.get(f"/repos/{full_name}/pulls?state=open&per_page=100")
-    pulls = pulls or []
-    open_prs = len(pulls)
-    dependabot = sum(1 for p in pulls if (p.get("user") or {}).get("login") == DEPENDABOT_LOGIN)
+    prs = summarize_pulls(pulls or [])
 
     stars = repo.get("stargazers_count", 0)
     stars_baseline = (previous or {}).get("stars_baseline")
@@ -159,9 +205,8 @@ async def collect_remote(client: GitHubClient, full_name: str, previous: dict[st
         "stars_baseline": stars_baseline,
         "forks": repo.get("forks_count", 0),
         # GitHub counts pull requests as issues.
-        "open_issues": max(repo.get("open_issues_count", 0) - open_prs, 0),
-        "open_prs": open_prs,
-        "dependabot_prs": dependabot,
+        "open_issues": max(repo.get("open_issues_count", 0) - prs["open_prs"], 0),
+        **prs,
         "pushed_at": repo.get("pushed_at"),
         "latest_release": latest_release,
         "unreleased_commits": unreleased,

@@ -25,7 +25,7 @@ Projekt składa się z dwóch części w jednym repozytorium:
 
 Dane lokalne: gałąź, gałąź zdalna, commity do wypchnięcia lub pobrania, niezatwierdzone zmiany, ostatni tag, ostatni commit, wersja z `manifest.json` lub `package.json`, pokrycie odczytane z `reports/coverage.xml` (format Cobertura: usługa nigdy nie uruchamia testów).
 
-Dane z GitHuba: ostatnie uruchomienie każdego workflowu, ostatnie wydanie i commity od tego czasu, otwarte pull requesty (te od Dependabota liczone osobno), zgłoszenia, gwiazdki i forki.
+Dane z GitHuba: ostatnie uruchomienie każdego workflowu, ostatnie wydanie i commity od tego czasu, otwarte pull requesty, z podziałem na te od ludzi i automatyczne (Dependabot, GitHub Actions i każdy inny bot), zgłoszenia, gwiazdki i forki.
 
 Aktywne instalacje: pobierane z publicznego pliku statystyk Home Assistant, dla repozytoriów zawierających integrację (`custom_components/<domena>/manifest.json`). Liczeni są tylko użytkownicy, którzy włączyli statystyki użycia; karty i blueprinty nie mają liczby.
 
@@ -177,7 +177,7 @@ host: alare                # tylko ta maszyna (domyślnie: wszystkie)
 repos:                     # tylko te repozytoria, w tej kolejności (domyślnie: wszystkie)
   - alare/ha-reef-card
   - alare/ha-reefbeat-component
-sort: status               # status (najpierw problemy) | name
+sort: status               # status (najpierw problemy) | name | unreleased | user_prs
 show_ok: true              # pokazuj aktualne repozytoria
 expand_problems: false     # rozwijaj repozytoria z nieudanym CI
 compact: false             # jeden wiersz na repozytorium
@@ -188,7 +188,11 @@ show_stars: true
 show_installs: true
 ```
 
-Wszystko można ustawić w edytorze wizualnym, łącznie z listą repozytoriów: dodaj te, które chcesz, a potem przesuwaj je w górę lub w dół, aż kolejność będzie pasować. Pusta lista: wszystkie repozytoria, sortowane według `sort`; wypełniona lista ma pierwszeństwo przed `sort`. Wpisem może być też sama nazwa katalogu (`ha-reef-card`), rozpoznawana na każdej maszynie. Kliknięcie wiersza pokazuje nieudane workflowy, ostatni commit, ostatnie wydanie, instalacje według wersji oraz przyciski *Odśwież*, *Fetch* i *Uruchom ponownie nieudane*.
+Wszystko można ustawić w edytorze wizualnym, łącznie z listą repozytoriów: dodaj te, które chcesz, a potem przesuwaj je w górę lub w dół, aż kolejność będzie pasować. Pusta lista: wszystkie repozytoria, sortowane według `sort`; wypełniona lista ma pierwszeństwo przed `sort`. Wpisem może być też sama nazwa katalogu (`ha-reef-card`), rozpoznawana na każdej maszynie. Kliknięcie wiersza pokazuje nieudane workflowy, otwarte pull requesty, ostatni commit, ostatnie wydanie, instalacje według wersji oraz przyciski *Odśwież*, *Fetch* i *Uruchom ponownie nieudane*.
+
+Dwa sortowania odpowiadają na pytanie, zamiast układać nazwy: `unreleased` stawia na początku repozytoria z największą liczbą commitów od ostatniego wydania — te, dla których warto wydać nową wersję — a `user_prs` te z największą liczbą pull requestów otwartych przez ludzi.
+
+Pull requesty od ludzi są pokazane na czerwono, a liczba automatycznych (Dependabot, GitHub Actions, Renovate…) stoi obok na szaro za ikoną robota: czekający na Ciebie wkład nie ginie już w stosie podbić wersji.
 
 ## Tematy MQTT
 

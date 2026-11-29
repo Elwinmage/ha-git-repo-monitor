@@ -25,7 +25,7 @@ Le projet a deux parties dans un même dépôt :
 
 Données locales : branche, branche distante, commits à pousser ou à récupérer, modifications non commitées, dernier tag, dernier commit, version du `manifest.json` ou du `package.json`, couverture lue dans `reports/coverage.xml` (format Cobertura : le démon ne lance jamais les tests).
 
-Données GitHub : dernier run de chaque workflow, dernière release et commits depuis, pull requests ouvertes (celles de Dependabot comptées à part), issues, étoiles et forks.
+Données GitHub : dernier run de chaque workflow, dernière release et commits depuis, pull requests ouvertes, séparées entre celles d'utilisateurs et les automatiques (Dependabot, GitHub Actions et tout autre robot), issues, étoiles et forks.
 
 Installations actives : prises dans le fichier public des statistiques de Home Assistant, pour les dépôts qui contiennent une intégration (`custom_components/<domaine>/manifest.json`). Seuls les utilisateurs qui ont activé les statistiques d'usage sont comptés ; les cartes et les blueprints n'ont pas de chiffre.
 
@@ -177,7 +177,7 @@ host: alare                # seulement cette machine (défaut : toutes)
 repos:                     # seulement ces dépôts, dans cet ordre (défaut : tous)
   - alare/ha-reef-card
   - alare/ha-reefbeat-component
-sort: status               # status (problèmes en premier) | name
+sort: status               # status (problèmes en premier) | name | unreleased | user_prs
 show_ok: true              # afficher les dépôts à jour
 expand_problems: false     # déplier les dépôts dont la CI a échoué
 compact: false             # une ligne par dépôt
@@ -188,7 +188,11 @@ show_stars: true
 show_installs: true
 ```
 
-Tout se règle dans l'éditeur visuel, la liste des dépôts comprise : ajoutez ceux que vous voulez, puis montez-les ou descendez-les jusqu'à obtenir l'ordre voulu. Liste vide : tous les dépôts, triés selon `sort` ; liste renseignée : elle l'emporte sur `sort`. Une entrée peut aussi être un simple nom de répertoire (`ha-reef-card`), pour le reconnaître sur n'importe quelle machine. Un clic sur une ligne affiche les workflows en échec, le dernier commit, la dernière release, les installations par version et les boutons *Rafraîchir*, *Fetch* et *Relancer les échecs*.
+Tout se règle dans l'éditeur visuel, la liste des dépôts comprise : ajoutez ceux que vous voulez, puis montez-les ou descendez-les jusqu'à obtenir l'ordre voulu. Liste vide : tous les dépôts, triés selon `sort` ; liste renseignée : elle l'emporte sur `sort`. Une entrée peut aussi être un simple nom de répertoire (`ha-reef-card`), pour le reconnaître sur n'importe quelle machine. Un clic sur une ligne affiche les workflows en échec, les pull requests ouvertes, le dernier commit, la dernière release, les installations par version et les boutons *Rafraîchir*, *Fetch* et *Relancer les échecs*.
+
+Deux tris répondent à une question plutôt qu'ils ne rangent des noms : `unreleased` place en tête les dépôts qui ont le plus de commits depuis leur dernière release — ceux où une nouvelle version serait utile — et `user_prs` ceux qui ont le plus de pull requests ouvertes par des utilisateurs.
+
+Les pull requests d'utilisateurs sont affichées en rouge, le nombre de pull requests automatiques (Dependabot, GitHub Actions, Renovate…) restant à côté en gris derrière une icône de robot : une contribution qui vous attend ne se cache plus derrière une pile de montées de version.
 
 ## Topics MQTT
 
