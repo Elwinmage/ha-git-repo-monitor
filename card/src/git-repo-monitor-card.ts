@@ -14,7 +14,7 @@ import {
   type RepoPayload,
 } from "./types";
 
-const VERSION = "0.2.0";
+const VERSION = "0.3.0";
 const STATUS_ENTITY_RE = /^sensor\.git_.+_status$/;
 
 // Lower is shown first when sorting by status.
