@@ -1,6 +1,21 @@
 # ha-git-repo-monitor
 
-[🇬🇧 English](../../README.md) | [🇫🇷 Français](../fr/README.md) | [🇩🇪 Deutsch](../de/README.md) | [🇪🇸 Español](../es/README.md) | [🇮🇹 Italiano](../it/README.md) | 🇵🇱 Polski | [🇵🇹 Português](../pt/README.md)
+[![GH-release](https://img.shields.io/github/v/release/Elwinmage/ha-git-repo-monitor.svg?style=flat-square)](https://github.com/Elwinmage/ha-git-repo-monitor/releases)
+[![GH-last-commit](https://img.shields.io/github/last-commit/Elwinmage/ha-git-repo-monitor.svg?style=flat-square)](https://github.com/Elwinmage/ha-git-repo-monitor/commits/main)
+[![tests](https://img.shields.io/github/actions/workflow/status/Elwinmage/ha-git-repo-monitor/tests.yml?branch=main&style=flat-square&label=tests)](https://github.com/Elwinmage/ha-git-repo-monitor/actions/workflows/tests.yml)
+[![HACS](https://img.shields.io/github/actions/workflow/status/Elwinmage/ha-git-repo-monitor/validate.yml?branch=main&style=flat-square&label=HACS)](https://github.com/Elwinmage/ha-git-repo-monitor/actions/workflows/validate.yml)
+[![Marketplace Badge](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg?style=flat-square)](https://github.com/Elwinmage/ha-git-repo-monitor)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](https://opensource.org/licenses/MIT)
+
+**Dostępne języki:**
+[<img src="https://flagcdn.com/48x36/fr.png" width="24" height="18" alt="Français" />](../fr/README.md)
+[<img src="https://flagcdn.com/48x36/gb.png" width="24" height="18" alt="English" />](../../README.md)
+[<img src="https://flagcdn.com/48x36/es.png" width="24" height="18" alt="Español" />](../es/README.md)
+[<img src="https://flagcdn.com/48x36/de.png" width="24" height="18" alt="Deutsch" />](../de/README.md)
+[<img src="https://flagcdn.com/48x36/pl.png" width="24" height="18" alt="Polski" />](README.md)
+[<img src="https://flagcdn.com/48x36/pt.png" width="24" height="18" alt="Português" />](../pt/README.md)
+[<img src="https://flagcdn.com/48x36/it.png" width="24" height="18" alt="Italiano" />](../it/README.md)
+[<img src="https://flagcdn.com/48x36/nl.png" width="24" height="18" alt="Nederlands" />](../nl/README.md)
 
 Przegląd wszystkich Twoich repozytoriów git w Home Assistant: stan lokalny, GitHub Actions, wydania, gwiazdki i aktywne instalacje. Odświeża się **tylko wtedy, gdy coś się zmienia**: commit, push albo zakończenie workflowu.
 
@@ -110,7 +125,7 @@ W obu przypadkach logi powinny pokazać po jednej linii `Repository <nazwa> foun
 
 ### Krok 5 — Sprawdź w Home Assistant
 
-*Ustawienia → Urządzenia i usługi → MQTT → urządzenia*: jedno urządzenie na repozytorium plus jedno dla samej usługi. Otwórz któreś — `sensor.git_<repo>_status` powinien już zawierać `ok`, `needs_sync`, `ci_failed`… Jeśli nic się nie pojawia, choć logi są czyste, Home Assistant nie czyta brokera, do którego pisze usługa.
+*Ustawienia → Urządzenia oraz usługi → MQTT → urządzenia*: jedno urządzenie na repozytorium plus jedno dla samej usługi. Otwórz któreś — `sensor.git_<repo>_status` powinien już zawierać `ok`, `needs_sync`, `ci_failed`… Jeśli nic się nie pojawia, choć logi są czyste, Home Assistant nie czyta brokera, do którego pisze usługa.
 
 ### Krok 6 — Zainstaluj kartę
 

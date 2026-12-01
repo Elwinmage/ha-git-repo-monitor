@@ -1,6 +1,21 @@
 # ha-git-repo-monitor
 
-[🇬🇧 English](../../README.md) | [🇫🇷 Français](../fr/README.md) | [🇩🇪 Deutsch](../de/README.md) | 🇪🇸 Español | [🇮🇹 Italiano](../it/README.md) | [🇵🇱 Polski](../pl/README.md) | [🇵🇹 Português](../pt/README.md)
+[![GH-release](https://img.shields.io/github/v/release/Elwinmage/ha-git-repo-monitor.svg?style=flat-square)](https://github.com/Elwinmage/ha-git-repo-monitor/releases)
+[![GH-last-commit](https://img.shields.io/github/last-commit/Elwinmage/ha-git-repo-monitor.svg?style=flat-square)](https://github.com/Elwinmage/ha-git-repo-monitor/commits/main)
+[![tests](https://img.shields.io/github/actions/workflow/status/Elwinmage/ha-git-repo-monitor/tests.yml?branch=main&style=flat-square&label=tests)](https://github.com/Elwinmage/ha-git-repo-monitor/actions/workflows/tests.yml)
+[![HACS](https://img.shields.io/github/actions/workflow/status/Elwinmage/ha-git-repo-monitor/validate.yml?branch=main&style=flat-square&label=HACS)](https://github.com/Elwinmage/ha-git-repo-monitor/actions/workflows/validate.yml)
+[![Marketplace Badge](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg?style=flat-square)](https://github.com/Elwinmage/ha-git-repo-monitor)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](https://opensource.org/licenses/MIT)
+
+**Idiomas disponibles:**
+[<img src="https://flagcdn.com/48x36/fr.png" width="24" height="18" alt="Français" />](../fr/README.md)
+[<img src="https://flagcdn.com/48x36/gb.png" width="24" height="18" alt="English" />](../../README.md)
+[<img src="https://flagcdn.com/48x36/es.png" width="24" height="18" alt="Español" />](README.md)
+[<img src="https://flagcdn.com/48x36/de.png" width="24" height="18" alt="Deutsch" />](../de/README.md)
+[<img src="https://flagcdn.com/48x36/pl.png" width="24" height="18" alt="Polski" />](../pl/README.md)
+[<img src="https://flagcdn.com/48x36/pt.png" width="24" height="18" alt="Português" />](../pt/README.md)
+[<img src="https://flagcdn.com/48x36/it.png" width="24" height="18" alt="Italiano" />](../it/README.md)
+[<img src="https://flagcdn.com/48x36/nl.png" width="24" height="18" alt="Nederlands" />](../nl/README.md)
 
 Una vista de conjunto de todos sus repositorios git en Home Assistant: estado local, GitHub Actions, releases, estrellas e instalaciones activas. Se actualiza **solo cuando algo cambia**: un commit, un push o el final de un workflow.
 
@@ -37,7 +52,7 @@ Antes de empezar necesita: la máquina donde están sus copias de trabajo, con *
 
 ### Paso 1 — Conseguir un acceso MQTT
 
-El servicio se conecta al broker como cualquier otro cliente. Con el complemento Mosquitto, lo más sencillo es un usuario de Home Assistant dedicado: *Ajustes → Personas → Añadir persona*, active *Permitir que la persona inicie sesión*, llámelo `git_monitor`. Anote la dirección del broker (la máquina de Home Assistant, puerto 1883 por defecto) y ese usuario/contraseña.
+El servicio se conecta al broker como cualquier otro cliente. Con el complemento Mosquitto, lo más sencillo es un usuario de Home Assistant dedicado: *Configuración → Personas → Añadir persona*, active *Permitir que la persona inicie sesión*, llámelo `git_monitor`. Anote la dirección del broker (la máquina de Home Assistant, puerto 1883 por defecto) y ese usuario/contraseña.
 
 ### Paso 2 — Crear el token de GitHub (recomendado)
 
@@ -110,7 +125,7 @@ En ambos casos, los registros deben mostrar una línea `Repository <nombre> foun
 
 ### Paso 5 — Comprobar en Home Assistant
 
-*Ajustes → Dispositivos y servicios → MQTT → dispositivos*: un dispositivo por repositorio, más uno para el propio servicio. Abra uno — `sensor.git_<repo>_status` ya debería contener `ok`, `needs_sync`, `ci_failed`… Si no aparece nada aunque los registros estén limpios, Home Assistant no está leyendo el broker en el que escribe el servicio.
+*Configuración → Dispositivos y servicios → MQTT → dispositivos*: un dispositivo por repositorio, más uno para el propio servicio. Abra uno — `sensor.git_<repo>_status` ya debería contener `ok`, `needs_sync`, `ci_failed`… Si no aparece nada aunque los registros estén limpios, Home Assistant no está leyendo el broker en el que escribe el servicio.
 
 ### Paso 6 — Instalar la tarjeta
 

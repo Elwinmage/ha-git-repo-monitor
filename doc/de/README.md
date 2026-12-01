@@ -1,6 +1,21 @@
 # ha-git-repo-monitor
 
-[🇬🇧 English](../../README.md) | [🇫🇷 Français](../fr/README.md) | 🇩🇪 Deutsch | [🇪🇸 Español](../es/README.md) | [🇮🇹 Italiano](../it/README.md) | [🇵🇱 Polski](../pl/README.md) | [🇵🇹 Português](../pt/README.md)
+[![GH-release](https://img.shields.io/github/v/release/Elwinmage/ha-git-repo-monitor.svg?style=flat-square)](https://github.com/Elwinmage/ha-git-repo-monitor/releases)
+[![GH-last-commit](https://img.shields.io/github/last-commit/Elwinmage/ha-git-repo-monitor.svg?style=flat-square)](https://github.com/Elwinmage/ha-git-repo-monitor/commits/main)
+[![tests](https://img.shields.io/github/actions/workflow/status/Elwinmage/ha-git-repo-monitor/tests.yml?branch=main&style=flat-square&label=tests)](https://github.com/Elwinmage/ha-git-repo-monitor/actions/workflows/tests.yml)
+[![HACS](https://img.shields.io/github/actions/workflow/status/Elwinmage/ha-git-repo-monitor/validate.yml?branch=main&style=flat-square&label=HACS)](https://github.com/Elwinmage/ha-git-repo-monitor/actions/workflows/validate.yml)
+[![Marketplace Badge](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg?style=flat-square)](https://github.com/Elwinmage/ha-git-repo-monitor)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](https://opensource.org/licenses/MIT)
+
+**Verfügbare Sprachen:**
+[<img src="https://flagcdn.com/48x36/fr.png" width="24" height="18" alt="Français" />](../fr/README.md)
+[<img src="https://flagcdn.com/48x36/gb.png" width="24" height="18" alt="English" />](../../README.md)
+[<img src="https://flagcdn.com/48x36/es.png" width="24" height="18" alt="Español" />](../es/README.md)
+[<img src="https://flagcdn.com/48x36/de.png" width="24" height="18" alt="Deutsch" />](README.md)
+[<img src="https://flagcdn.com/48x36/pl.png" width="24" height="18" alt="Polski" />](../pl/README.md)
+[<img src="https://flagcdn.com/48x36/pt.png" width="24" height="18" alt="Português" />](../pt/README.md)
+[<img src="https://flagcdn.com/48x36/it.png" width="24" height="18" alt="Italiano" />](../it/README.md)
+[<img src="https://flagcdn.com/48x36/nl.png" width="24" height="18" alt="Nederlands" />](../nl/README.md)
 
 Ein Überblick über alle Ihre Git-Repositories in Home Assistant: lokaler Zustand, GitHub Actions, Releases, Sterne und aktive Installationen. Er wird **nur aktualisiert, wenn sich etwas ändert**: ein Commit, ein Push oder das Ende eines Workflows.
 
