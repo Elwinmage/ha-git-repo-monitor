@@ -196,7 +196,7 @@ repos:                     # alleen deze repository's, in deze volgorde (standaa
   - alare/ha-reef-card
   - alare/ha-reefbeat-component
 sort: status               # status (problemen eerst) | name | unreleased | user_prs
-show_ok: true              # toon repository's die up-to-date zijn
+show_ok: true              # toon repository's die up-to-date zijn (begintoestand; een knop op de kaart wisselt)
 expand_problems: false     # klap repository's uit waarvan de CI is mislukt
 compact: false             # één regel per repository
 show_version: true

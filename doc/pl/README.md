@@ -194,7 +194,7 @@ repos:                     # tylko te repozytoria, w tej kolejności (domyślnie
   - alare/ha-reef-card
   - alare/ha-reefbeat-component
 sort: status               # status (najpierw problemy) | name | unreleased | user_prs
-show_ok: true              # pokazuj aktualne repozytoria
+show_ok: true              # pokazuj aktualne repozytoria (stan początkowy; przycisk karty przełącza)
 expand_problems: false     # rozwijaj repozytoria z nieudanym CI
 compact: false             # jeden wiersz na repozytorium
 show_version: true

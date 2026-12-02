@@ -194,7 +194,7 @@ repos:                     # seulement ces dépôts, dans cet ordre (défaut : t
   - alare/ha-reef-card
   - alare/ha-reefbeat-component
 sort: status               # status (problèmes en premier) | name | unreleased | user_prs
-show_ok: true              # afficher les dépôts à jour
+show_ok: true              # afficher les dépôts à jour (état de départ ; un bouton de la carte bascule)
 expand_problems: false     # déplier les dépôts dont la CI a échoué
 compact: false             # une ligne par dépôt
 show_version: true

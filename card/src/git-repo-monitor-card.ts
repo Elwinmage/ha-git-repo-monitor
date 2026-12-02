@@ -82,11 +82,14 @@ class GitRepoMonitorCard extends LitElement {
     hass: { attribute: false },
     _config: { state: true },
     _expanded: { state: true },
+    _showOk: { state: true },
   };
 
   hass?: Hass;
   private _config!: CardConfig;
   private _expanded: Set<string> = new Set();
+  // Live override of config.show_ok; undefined means "follow the configuration".
+  private _showOk?: boolean;
   // Last known payload per entity, to keep showing data while the daemon is offline.
   private _cache = new Map<string, RepoPayload>();
   private _cacheLoaded = false;
@@ -116,6 +119,8 @@ class GitRepoMonitorCard extends LitElement {
       throw new Error('repos: list of "<host>/<repo>" or "<repo>" names');
     assertSort(config.sort);
     this._config = { ...DEFAULTS, ...config };
+    // The configuration gives the initial state again, the toggle starts over from it.
+    this._showOk = undefined;
   }
 
   getCardSize(): number {
@@ -160,9 +165,19 @@ class GitRepoMonitorCard extends LitElement {
     });
   }
 
-  /** The rows actually listed: "show_ok: false" keeps only the repositories to look at. */
+  /** Up-to-date repositories shown? The card toggle wins over the configured initial state. */
+  private get _showOkNow(): boolean {
+    // show_ok is optional in the configuration type, DEFAULTS has the fallback.
+    return this._showOk ?? this._config.show_ok ?? DEFAULTS.show_ok;
+  }
+
+  private _toggleShowOk(): void {
+    this._showOk = !this._showOkNow;
+  }
+
+  /** The rows actually listed: hiding the OK ones keeps only the repositories to look at. */
   private _visibleRows(rows: Row[]): Row[] {
-    return this._config.show_ok ? rows : rows.filter((r) => r.status !== "ok");
+    return this._showOkNow ? rows : rows.filter((r) => r.status !== "ok");
   }
 
   private _remember(entityId: string, data: RepoPayload): void {
@@ -282,9 +297,16 @@ class GitRepoMonitorCard extends LitElement {
             ${problems ? html`<span class="pill warn">${problems} ${t("problems")}</span>` : nothing}
           </div>
           ${all.length
-            ? html`<button class="icon" title=${t("refresh_all")} @click=${() => this._refreshAll(all)}>
-                <ha-icon icon="mdi:refresh"></ha-icon>
-              </button>`
+            ? html`<button
+                  class="icon"
+                  title=${this._showOkNow ? t("show_ok_off") : t("show_ok_on")}
+                  @click=${this._toggleShowOk}
+                >
+                  <ha-icon icon=${this._showOkNow ? "mdi:filter-variant" : "mdi:filter-variant-remove"}></ha-icon>
+                </button>
+                <button class="icon" title=${t("refresh_all")} @click=${() => this._refreshAll(all)}>
+                  <ha-icon icon="mdi:refresh"></ha-icon>
+                </button>`
             : nothing}
         </div>
         ${offline ? html`<div class="notice">${t("monitor_offline")}</div>` : nothing}
