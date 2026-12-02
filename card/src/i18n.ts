@@ -5,6 +5,8 @@ type Dict = Record<string, string>;
 const en: Dict = {
   title: "Git repositories",
   no_repos: "No repository published yet. Is the git-repo-monitor daemon running?",
+  all_ok: "Nothing to report: every repository is up to date (up-to-date ones are hidden).",
+  monitor_offline: "The git-repo-monitor daemon is offline: last known state shown.",
   "status.ok": "Up to date",
   "status.ci_failed": "CI failed",
   "status.ci_running": "CI running",
@@ -73,6 +75,8 @@ const en: Dict = {
 const fr: Dict = {
   title: "Dépôts git",
   no_repos: "Aucun dépôt publié pour l'instant. Le démon git-repo-monitor tourne-t-il ?",
+  all_ok: "Rien à signaler : tous les dépôts sont à jour (les dépôts à jour sont masqués).",
+  monitor_offline: "Le démon git-repo-monitor est hors ligne : dernier état connu affiché.",
   "status.ok": "À jour",
   "status.ci_failed": "CI en échec",
   "status.ci_running": "CI en cours",
@@ -141,6 +145,8 @@ const fr: Dict = {
 const de: Dict = {
   title: "Git-Repositories",
   no_repos: "Noch kein Repository veröffentlicht. Läuft der git-repo-monitor-Dienst?",
+  all_ok: "Nichts zu melden: alle Repositories sind aktuell (aktuelle Repositories sind ausgeblendet).",
+  monitor_offline: "Der git-repo-monitor-Dienst ist offline: letzter bekannter Zustand.",
   "status.ok": "Aktuell",
   "status.ci_failed": "CI fehlgeschlagen",
   "status.ci_running": "CI läuft",
@@ -209,6 +215,8 @@ const de: Dict = {
 const es: Dict = {
   title: "Repositorios git",
   no_repos: "Aún no hay ningún repositorio publicado. ¿Está en marcha el servicio git-repo-monitor?",
+  all_ok: "Nada que señalar: todos los repositorios están al día (los que están al día están ocultos).",
+  monitor_offline: "El servicio git-repo-monitor está desconectado: se muestra el último estado conocido.",
   "status.ok": "Al día",
   "status.ci_failed": "CI fallida",
   "status.ci_running": "CI en curso",
@@ -277,6 +285,8 @@ const es: Dict = {
 const it: Dict = {
   title: "Repository git",
   no_repos: "Nessun repository pubblicato per ora. Il servizio git-repo-monitor è avviato?",
+  all_ok: "Nulla da segnalare: tutti i repository sono aggiornati (quelli aggiornati sono nascosti).",
+  monitor_offline: "Il servizio git-repo-monitor è offline: viene mostrato l'ultimo stato noto.",
   "status.ok": "Aggiornato",
   "status.ci_failed": "CI fallita",
   "status.ci_running": "CI in corso",
@@ -345,6 +355,8 @@ const it: Dict = {
 const pl: Dict = {
   title: "Repozytoria git",
   no_repos: "Nie opublikowano jeszcze żadnego repozytorium. Czy usługa git-repo-monitor działa?",
+  all_ok: "Nic do zgłoszenia: wszystkie repozytoria są aktualne (aktualne są ukryte).",
+  monitor_offline: "Usługa git-repo-monitor jest offline: pokazano ostatni znany stan.",
   "status.ok": "Aktualne",
   "status.ci_failed": "CI nieudane",
   "status.ci_running": "CI w toku",
@@ -413,6 +425,8 @@ const pl: Dict = {
 const pt: Dict = {
   title: "Repositórios git",
   no_repos: "Ainda não há nenhum repositório publicado. O serviço git-repo-monitor está em execução?",
+  all_ok: "Nada a assinalar: todos os repositórios estão atualizados (os atualizados estão ocultos).",
+  monitor_offline: "O serviço git-repo-monitor está offline: é mostrado o último estado conhecido.",
   "status.ok": "Atualizado",
   "status.ci_failed": "CI falhou",
   "status.ci_running": "CI em curso",

@@ -98,7 +98,7 @@ GITHUB_TOKEN=github_pat_xxx
 GRM_MQTT_PASSWORD=xxx
 EOF
 chmod 600 .env
-id -u ; id -g
+stat -c '%u %g' /srv/appdata/homeassistant/git/*/ | sort -u
 ```
 
 Then edit [`deploy/docker-compose.yml`](deploy/docker-compose.yml): those uid/gid in `user:`, and your `base_dirs` mounted **at the same path inside and outside** the container (the card then shows the real host path). Running with another uid is the classic mistake: `git fetch` would leave behind files your own account cannot modify.

@@ -132,6 +132,45 @@ async def test_git_fetch(tmp_path: Path, make_repo: Callable[..., Path]) -> None
     assert await git_fetch(info, "token") is False
 
 
+async def test_git_fetch_denied(
+    make_repo: Callable[..., Path], monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A fetch refused for lack of write access is an actionable error, not a bare warning."""
+    repo = make_repo("r")
+    info = RepoInfo(slug="r", name="r", path=repo, git_dir=repo / ".git")
+
+    async def denied(*_: object, **__: object) -> tuple[int, str, str]:
+        return 255, "", "error: cannot open '.git/FETCH_HEAD': Permission denied\nfatal: stop"
+
+    monkeypatch.setattr(gitlocal, "run_git_captured", denied)
+    caplog.set_level("WARNING")
+    assert await git_fetch(info, None) is False
+    assert "cannot write" in caplog.text
+    assert "GRM_UID" in caplog.text
+    assert "FETCH_HEAD" in caplog.text
+    assert "fatal: stop" not in caplog.text  # only the first line of stderr is reported
+
+
+async def test_git_fetch_silent_failure(
+    make_repo: Callable[..., Path], monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    repo = make_repo("r")
+    info = RepoInfo(slug="r", name="r", path=repo, git_dir=repo / ".git")
+
+    async def mute(*_: object, **__: object) -> tuple[int, str, str]:
+        return 1, "", ""
+
+    monkeypatch.setattr(gitlocal, "run_git_captured", mute)
+    caplog.set_level("WARNING")
+    assert await git_fetch(info, None) is False
+    assert "exit 1" in caplog.text
+
+
+def test_ownership(make_repo: Callable[..., Path]) -> None:
+    assert "daemon uid" in gitlocal._ownership(make_repo("r"))
+    assert gitlocal._ownership(Path("/nonexistent-for-tests")) == "unknown ownership"
+
+
 def test_read_manifest(tmp_path: Path) -> None:
     assert read_manifest(tmp_path) == {"version": None, "domain": None, "kind": None}
 

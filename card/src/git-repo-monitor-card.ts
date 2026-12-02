@@ -16,6 +16,10 @@ import {
 
 const VERSION = "0.3.0";
 const STATUS_ENTITY_RE = /^sensor\.git_.+_status$/;
+// Last known payloads, so a reload while the daemon is offline still shows the
+// repositories: Home Assistant drops the extra attributes of unavailable entities.
+const CACHE_KEY = "git-repo-monitor-card.cache.v1";
+const CACHE_SAVE_INTERVAL = 30000;
 
 // Lower is shown first when sorting by status.
 const SEVERITY: Record<string, number> = {
@@ -85,6 +89,9 @@ class GitRepoMonitorCard extends LitElement {
   private _expanded: Set<string> = new Set();
   // Last known payload per entity, to keep showing data while the daemon is offline.
   private _cache = new Map<string, RepoPayload>();
+  private _cacheLoaded = false;
+  private _cacheDirty = false;
+  private _cacheSavedAt = 0;
 
   static getStubConfig(): Partial<CardConfig> {
     return {};
@@ -112,7 +119,7 @@ class GitRepoMonitorCard extends LitElement {
   }
 
   getCardSize(): number {
-    return 2 + Math.ceil(this._rows().length * 0.8);
+    return 2 + Math.ceil(this._visibleRows(this._rows()).length * 0.8);
   }
 
   private get _t(): (key: string) => string {
@@ -123,34 +130,73 @@ class GitRepoMonitorCard extends LitElement {
     return this.hass?.locale?.language ?? this.hass?.language ?? "en";
   }
 
+  /** Every known repository, filtered by host and ordered; "show_ok" is NOT applied here. */
   private _rows(): Row[] {
     if (!this.hass) return [];
     const rows: Row[] = [];
     for (const entity of Object.values(this.hass.states)) {
       const marked = entity.attributes?.monitor === MONITOR_ID;
       if (!marked && !STATUS_ENTITY_RE.test(entity.entity_id)) continue;
-      if (marked) this._cache.set(entity.entity_id, entity.attributes as RepoPayload);
+      if (marked) this._remember(entity.entity_id, entity.attributes as RepoPayload);
       const data = this._cache.get(entity.entity_id);
       if (!data) continue;
       if (this._config.host && data.host !== this._config.host) continue;
       const offline = entity.state === "unavailable" || !marked;
       rows.push({ entityId: entity.entity_id, offline, status: offline ? "offline" : data.status, data });
     }
-    const visible = this._config.show_ok ? rows : rows.filter((r) => r.status !== "ok");
     const selection = this._config.repos ?? [];
     if (selection.length) {
       // Only the configured repositories, in the configured order: "sort" does not apply.
-      return visible
+      return rows
         .map((row) => ({ row, rank: repoRank(row.data, selection) }))
         .filter((item) => item.rank >= 0)
         .sort((a, b) => a.rank - b.rank)
         .map((item) => item.row);
     }
-    return visible.sort((a, b) => {
+    return rows.sort((a, b) => {
       // Every sort order falls back to the name, so the list never jumps around.
       const diff = this._compare(a, b);
       return diff || a.data.name.localeCompare(b.data.name);
     });
+  }
+
+  /** The rows actually listed: "show_ok: false" keeps only the repositories to look at. */
+  private _visibleRows(rows: Row[]): Row[] {
+    return this._config.show_ok ? rows : rows.filter((r) => r.status !== "ok");
+  }
+
+  private _remember(entityId: string, data: RepoPayload): void {
+    const known = this._cache.get(entityId);
+    this._cache.set(entityId, data);
+    if (!known || known.updated_at !== data.updated_at) this._cacheDirty = true;
+  }
+
+  private _loadCache(): void {
+    if (this._cacheLoaded) return;
+    this._cacheLoaded = true;
+    try {
+      const stored = window.localStorage.getItem(CACHE_KEY);
+      if (!stored) return;
+      const entries = Object.entries(JSON.parse(stored) as Record<string, RepoPayload>);
+      for (const [entityId, data] of entries) {
+        if (data?.monitor === MONITOR_ID && !this._cache.has(entityId)) this._cache.set(entityId, data);
+      }
+    } catch {
+      // Unreadable or disabled storage only costs the offline fallback.
+      this._cache.clear();
+    }
+  }
+
+  private _saveCache(): void {
+    const now = Date.now();
+    if (!this._cacheDirty || now - this._cacheSavedAt < CACHE_SAVE_INTERVAL) return;
+    this._cacheDirty = false;
+    this._cacheSavedAt = now;
+    try {
+      window.localStorage.setItem(CACHE_KEY, JSON.stringify(Object.fromEntries(this._cache)));
+    } catch {
+      // Storage full or disabled: the card keeps working, without the offline fallback.
+    }
   }
 
   /** Difference between two rows for the configured sort order; 0 when they are equivalent. */
@@ -169,6 +215,15 @@ class GitRepoMonitorCard extends LitElement {
       default:
         return 0;
     }
+  }
+
+  connectedCallback(): void {
+    super.connectedCallback();
+    this._loadCache();
+  }
+
+  protected updated(): void {
+    this._saveCache();
   }
 
   protected willUpdate(changed: PropertyValues): void {
@@ -212,9 +267,12 @@ class GitRepoMonitorCard extends LitElement {
   protected render(): TemplateResult {
     if (!this._config) return html``;
     const t = this._t;
-    const rows = this._rows();
-    const okCount = rows.filter((r) => r.status === "ok").length;
-    const problems = rows.length - okCount;
+    const all = this._rows();
+    const rows = this._visibleRows(all);
+    // Counted on every known repository, so the summary stays true with "show_ok: false".
+    const okCount = all.filter((r) => r.status === "ok").length;
+    const problems = all.length - okCount;
+    const offline = all.length > 0 && all.every((r) => r.offline);
     return html`
       <ha-card>
         <div class="header">
@@ -223,14 +281,18 @@ class GitRepoMonitorCard extends LitElement {
             ${okCount ? html`<span class="pill ok">${okCount} ${t("ok")}</span>` : nothing}
             ${problems ? html`<span class="pill warn">${problems} ${t("problems")}</span>` : nothing}
           </div>
-          ${rows.length
-            ? html`<button class="icon" title=${t("refresh_all")} @click=${() => this._refreshAll(rows)}>
+          ${all.length
+            ? html`<button class="icon" title=${t("refresh_all")} @click=${() => this._refreshAll(all)}>
                 <ha-icon icon="mdi:refresh"></ha-icon>
               </button>`
             : nothing}
         </div>
+        ${offline ? html`<div class="notice">${t("monitor_offline")}</div>` : nothing}
         <div class="rows ${this._config.compact ? "compact" : ""}">
-          ${rows.length ? rows.map((row) => this._renderRow(row)) : html`<div class="empty">${t("no_repos")}</div>`}
+          ${rows.length
+            ? rows.map((row) => this._renderRow(row))
+            : // An empty list is not the same thing as nothing published at all.
+              html`<div class="empty">${all.length ? t("all_ok") : t("no_repos")}</div>`}
         </div>
       </ha-card>
     `;
@@ -487,6 +549,14 @@ class GitRepoMonitorCard extends LitElement {
     .empty {
       padding: 16px;
       color: var(--grm-muted);
+    }
+    .notice {
+      margin: 0 8px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--secondary-background-color);
+      color: var(--grm-muted);
+      font-size: 0.85em;
     }
     .row {
       border-radius: 8px;

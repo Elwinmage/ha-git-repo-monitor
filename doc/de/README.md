@@ -98,7 +98,7 @@ GITHUB_TOKEN=github_pat_xxx
 GRM_MQTT_PASSWORD=xxx
 EOF
 chmod 600 .env
-id -u ; id -g
+stat -c '%u %g' /srv/appdata/homeassistant/git/*/ | sort -u
 ```
 
 Bearbeiten Sie dann [`deploy/docker-compose.yml`](../../deploy/docker-compose.yml): diese uid/gid in `user:`, und Ihre `base_dirs` **unter demselben Pfad innen und außen** eingebunden (die Karte zeigt dann den echten Pfad des Hosts). Der Start mit einer anderen uid ist der klassische Fehler: `git fetch` würde Dateien hinterlassen, die Ihr eigenes Konto nicht mehr ändern kann.

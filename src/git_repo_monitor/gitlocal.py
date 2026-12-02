@@ -21,6 +21,9 @@ _LOGGER = logging.getLogger(__name__)
 GIT_TIMEOUT = 30
 FETCH_TIMEOUT = 120
 
+# "git fetch" writes in .git (FETCH_HEAD, refs, objects): without write access it exits 255.
+_FETCH_DENIED_RE = re.compile(r"Permission denied|dubious ownership|Read-only file system", re.IGNORECASE)
+
 _REMOTE_RE = re.compile(
     r"^(?:https?://(?:[^@/]+@)?github\.com/|git@github\.com:|ssh://git@github\.com/)"
     r"(?P<full>[^/]+/[^/]+?)(?:\.git)?/?$"
@@ -112,8 +115,8 @@ def _git_env() -> dict[str, str]:
     return env
 
 
-async def run_git(path: Path, *args: str, timeout: float = GIT_TIMEOUT) -> tuple[int, str]:
-    """Run a git command in 'path' and return (exit code, stripped stdout)."""
+async def run_git_captured(path: Path, *args: str, timeout: float = GIT_TIMEOUT) -> tuple[int, str, str]:
+    """Run a git command in 'path' and return (exit code, stripped stdout, stripped stderr)."""
     # --no-optional-locks keeps 'git status' from rewriting the index, which would
     # otherwise re-trigger our own file watcher.
     proc = await asyncio.create_subprocess_exec(
@@ -132,10 +135,25 @@ async def run_git(path: Path, *args: str, timeout: float = GIT_TIMEOUT) -> tuple
         proc.kill()
         await proc.wait()
         _LOGGER.warning("git %s timed out in %s", " ".join(args), path)
-        return 124, ""
-    if proc.returncode and stderr:
-        _LOGGER.debug("git %s in %s: %s", " ".join(args), path, stderr.decode(errors="replace").strip())
-    return proc.returncode or 0, stdout.decode(errors="replace").strip()
+        return 124, "", ""
+    error = stderr.decode(errors="replace").strip()
+    if proc.returncode and error:
+        _LOGGER.debug("git %s in %s: %s", " ".join(args), path, error)
+    return proc.returncode or 0, stdout.decode(errors="replace").strip(), error
+
+
+async def run_git(path: Path, *args: str, timeout: float = GIT_TIMEOUT) -> tuple[int, str]:
+    """Run a git command in 'path' and return (exit code, stripped stdout)."""
+    code, out, _ = await run_git_captured(path, *args, timeout=timeout)
+    return code, out
+
+
+def _ownership(path: Path) -> str:
+    """Describe who runs the daemon and who owns the repository, for the fetch error message."""
+    try:
+        return f"daemon uid {os.getuid()}:{os.getgid()}, repository uid {path.stat().st_uid}:{path.stat().st_gid}"
+    except (AttributeError, OSError):  # non-POSIX platform, or the path just disappeared
+        return "unknown ownership"
 
 
 def auth_args(remote_url: str | None, token: str | None) -> list[str]:
@@ -159,12 +177,24 @@ def auth_args(remote_url: str | None, token: str | None) -> list[str]:
 
 async def git_fetch(repo: RepoInfo, token: str | None) -> bool:
     """Fetch origin; return True on success."""
-    code, _ = await run_git(
+    code, _, error = await run_git_captured(
         repo.path, *auth_args(repo.remote_url, token), "fetch", "--quiet", "--prune", "origin", timeout=FETCH_TIMEOUT
     )
-    if code:
-        _LOGGER.warning("git fetch failed for %s (exit %s)", repo.name, code)
-    return code == 0
+    if code == 0:
+        return True
+    reason = error.splitlines()[0] if error else f"exit {code}"
+    if _FETCH_DENIED_RE.search(error):
+        # Nothing the daemon can retry: it simply cannot write in the working copy.
+        _LOGGER.error(
+            "git fetch cannot write in %s: %s (%s). Run the daemon with the uid owning the repositories "
+            "(GRM_UID/GRM_GID for docker compose), or set repos.fetch to false to publish the local state only",
+            repo.name,
+            reason,
+            _ownership(repo.path),
+        )
+    else:
+        _LOGGER.warning("git fetch failed for %s (exit %s): %s", repo.name, code, reason)
+    return False
 
 
 def read_manifest(path: Path) -> dict[str, Any]:
