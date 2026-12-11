@@ -15,7 +15,7 @@ import {
   type RepoPayload,
 } from "./types";
 
-const VERSION = "0.5.0";
+const VERSION = "0.6.0";
 const STATUS_ENTITY_RE = /^sensor\.git_.+_status$/;
 // Last known payloads, so a reload while the daemon is offline still shows the
 // repositories: Home Assistant drops the extra attributes of unavailable entities.
