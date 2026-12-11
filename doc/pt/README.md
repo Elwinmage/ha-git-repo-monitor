@@ -45,6 +45,19 @@ Dados do GitHub: última execução de cada workflow, última release e commits 
 
 Instalações ativas: retiradas do ficheiro público de estatísticas do Home Assistant, para os repositórios que contêm uma integração (`custom_components/<domínio>/manifest.json`). Só contam os utilizadores que ativaram as estatísticas de utilização; cartões e blueprints não têm número.
 
+Como só uma parte dos utilizadores partilha as estatísticas, o cartão mostra uma estimativa: as instalações contadas multiplicadas por `analytics.factor` (4 por omissão, a definir em `config.yaml`); ao passar o rato sobre o número vê-se o valor contado. Um pequeno número por cima indica a variação desde ontem (`+8`, `-4`), lida pelo cartão nas estatísticas do sensor estimado; nada é mostrado quando não mudou, nem durante o primeiro dia. Os dois sensores guardam estatísticas de longo prazo, por isso a evolução desenha-se com um cartão nativo:
+
+```yaml
+type: statistics-graph
+chart_type: line
+period: day
+days_to_show: 90
+stat_types: [mean]
+entities:
+  - sensor.git_ha_reefbeat_component_estimated_installs
+  - sensor.git_ha_reeftank_component_estimated_installs
+```
+
 ## Instalação
 
 Este tutorial vai de uma máquina vazia até um cartão a funcionar. Conte cerca de vinte minutos.
@@ -179,6 +192,7 @@ Um dispositivo por repositório (`<host>` é `host_id`, `<repo>` o nome da pasta
 | `sensor.git_<repo>_version` | versão na cópia de trabalho |
 | `sensor.git_<repo>_stars` | estrelas (estatísticas de longo prazo) |
 | `sensor.git_<repo>_active_installs` | instalações ativas (apenas integrações) |
+| `sensor.git_<repo>_estimated_installs` | instalações ativas estimadas: contadas × `analytics.factor` (4 por omissão) |
 | `sensor.git_<repo>_coverage` | cobertura em % (se existir um relatório) |
 | `button.git_<repo>_refresh` / `_fetch` / `_rerun_failed` | comandos |
 

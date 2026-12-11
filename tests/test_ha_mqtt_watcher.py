@@ -98,6 +98,7 @@ def test_repo_discovery_full() -> None:
         "r_active_installs",
         "r_ci_problem",
         "r_coverage",
+        "r_estimated_installs",
         "r_fetch",
         "r_needs_sync",
         "r_refresh",

@@ -316,6 +316,7 @@ async def test_full_refresh_status_daily(setup: Any, monkeypatch: pytest.MonkeyP
     await mon.daily_once()
     assert mon.repos["ha_alpha"].remote["stars_baseline"] == 9
     assert state_payloads(client)[-1]["installs"]["total"] == 42
+    assert state_payloads(client)[-1]["installs"]["estimated"] == 168
     await mon.daily_once()
     assert mon.analytics == {"alpha": {"total": 42}}
     mon.config.analytics.enabled = False

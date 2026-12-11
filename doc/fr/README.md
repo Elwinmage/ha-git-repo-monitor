@@ -45,6 +45,19 @@ Données GitHub : dernier run de chaque workflow, dernière release et commits d
 
 Installations actives : prises dans le fichier public des statistiques de Home Assistant, pour les dépôts qui contiennent une intégration (`custom_components/<domaine>/manifest.json`). Seuls les utilisateurs qui ont activé les statistiques d'usage sont comptés ; les cartes et les blueprints n'ont pas de chiffre.
 
+Comme seule une partie des utilisateurs partage ses statistiques, la carte affiche une estimation : les installations comptées multipliées par `analytics.factor` (4 par défaut, à régler dans `config.yaml`) ; le survol du chiffre donne la valeur comptée. Un petit chiffre au-dessus indique la variation depuis la veille (`+8`, `-4`), lue par la carte dans les statistiques du capteur estimé ; rien n'est affiché quand elle n'a pas bougé, ni pendant le premier jour. Les deux capteurs gardent des statistiques long terme, l'évolution se trace donc avec une carte native :
+
+```yaml
+type: statistics-graph
+chart_type: line
+period: day
+days_to_show: 90
+stat_types: [mean]
+entities:
+  - sensor.git_ha_reefbeat_component_estimated_installs
+  - sensor.git_ha_reeftank_component_estimated_installs
+```
+
 ## Installation
 
 Ce tutoriel part d'une machine vierge et s'arrête sur une carte qui fonctionne. Comptez une vingtaine de minutes.
@@ -179,6 +192,7 @@ Un appareil par dépôt (`<host>` est `host_id`, `<repo>` le nom du répertoire)
 | `sensor.git_<repo>_version` | version dans la copie de travail |
 | `sensor.git_<repo>_stars` | étoiles (statistiques long terme) |
 | `sensor.git_<repo>_active_installs` | installations actives (intégrations seulement) |
+| `sensor.git_<repo>_estimated_installs` | installations actives estimées : comptées × `analytics.factor` (4 par défaut) |
 | `sensor.git_<repo>_coverage` | couverture en % (si un rapport existe) |
 | `button.git_<repo>_refresh` / `_fetch` / `_rerun_failed` | commandes |
 

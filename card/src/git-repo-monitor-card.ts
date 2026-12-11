@@ -10,6 +10,7 @@ import {
   unreleasedCount,
   type CardConfig,
   type Hass,
+  type Installs,
   type Pull,
   type RepoPayload,
 } from "./types";
@@ -53,6 +54,29 @@ const DEFAULTS: Required<Omit<CardConfig, "type" | "title" | "host" | "repos">> 
   show_installs: true,
 };
 
+// Factor used when the daemon does not send one (daemons older than 0.6).
+const DEFAULT_INSTALLS_FACTOR = 4;
+
+function installsFactor(installs: Installs): number {
+  return installs.factor ?? DEFAULT_INSTALLS_FACTOR;
+}
+
+// Only analytics opt-in users are counted: show the extrapolated number of installs.
+function estimatedInstalls(installs: Installs): number {
+  return installs.estimated ?? Math.round(installs.total * installsFactor(installs));
+}
+
+// How often the installs of yesterday are read again from the recorder.
+const INSTALLS_HISTORY_REFRESH = 3600 * 1000;
+const DAY = 24 * 3600 * 1000;
+
+type StatisticsResult = Record<string, { start: number | string; mean?: number | null }[]>;
+
+/** Sensor holding the estimated installs of the repository whose status sensor is given. */
+function installsEntityId(statusEntityId: string): string {
+  return statusEntityId.replace(/_status$/, "_estimated_installs");
+}
+
 function globalTranslator(): (key: string) => string {
   const ha = document.querySelector("home-assistant") as unknown as { hass?: Hass } | null;
   return translator(ha?.hass?.locale?.language ?? ha?.hass?.language ?? navigator.language);
@@ -83,6 +107,7 @@ class GitRepoMonitorCard extends LitElement {
     _config: { state: true },
     _expanded: { state: true },
     _showOk: { state: true },
+    _installsYesterday: { state: true },
   };
 
   hass?: Hass;
@@ -95,6 +120,11 @@ class GitRepoMonitorCard extends LitElement {
   private _cacheLoaded = false;
   private _cacheDirty = false;
   private _cacheSavedAt = 0;
+  // Estimated installs 24 hours ago, per status entity, read from the long-term statistics.
+  private _installsYesterday = new Map<string, number>();
+  private _installsFetchedAt = 0;
+  private _installsFetchedIds = "";
+  private _installsFetching = false;
 
   static getStubConfig(): Partial<CardConfig> {
     return {};
@@ -239,6 +269,59 @@ class GitRepoMonitorCard extends LitElement {
 
   protected updated(): void {
     this._saveCache();
+    void this._fetchInstallsHistory();
+  }
+
+  /**
+   * Read the estimated installs of 24 hours ago from the recorder statistics, so the card
+   * can show the change since yesterday. Done by the card rather than the daemon: the
+   * statistics survive daemon restarts and are already there for every repository.
+   */
+  private async _fetchInstallsHistory(): Promise<void> {
+    if (!this.hass?.callWS || !this._config?.show_installs || this._installsFetching) return;
+    const byStatistic = new Map<string, string>();
+    for (const row of this._rows()) {
+      const statisticId = installsEntityId(row.entityId);
+      if (row.data.installs && this.hass.states[statisticId]) byStatistic.set(statisticId, row.entityId);
+    }
+    const ids = [...byStatistic.keys()].sort().join(",");
+    const now = Date.now();
+    if (!ids || (ids === this._installsFetchedIds && now - this._installsFetchedAt < INSTALLS_HISTORY_REFRESH)) return;
+    this._installsFetching = true;
+    try {
+      // The hourly statistic that started 24 hours ago (hour boundaries, as the recorder stores them).
+      const start = Math.floor((now - DAY) / 3600000) * 3600000;
+      const result = await this.hass.callWS<StatisticsResult>({
+        type: "recorder/statistics_during_period",
+        start_time: new Date(start).toISOString(),
+        end_time: new Date(start + 3600000).toISOString(),
+        statistic_ids: [...byStatistic.keys()],
+        period: "hour",
+        types: ["mean"],
+      });
+      const yesterday = new Map<string, number>();
+      for (const [statisticId, entityId] of byStatistic) {
+        const mean = result?.[statisticId]?.[0]?.mean;
+        // No statistic yet (sensor younger than a day): no change is shown.
+        if (mean != null) yesterday.set(entityId, Math.round(mean));
+      }
+      this._installsYesterday = yesterday;
+    } catch {
+      // Recorder unavailable or statistic unknown: the card simply shows no change.
+      this._installsYesterday = new Map();
+    } finally {
+      this._installsFetchedAt = now;
+      this._installsFetchedIds = ids;
+      this._installsFetching = false;
+    }
+  }
+
+  /** Change of the estimated installs since yesterday, null when unknown or unchanged. */
+  private _installsDelta(row: Row): number | null {
+    const before = this._installsYesterday.get(row.entityId);
+    if (before === undefined || !row.data.installs) return null;
+    const delta = estimatedInstalls(row.data.installs) - before;
+    return delta || null;
   }
 
   protected willUpdate(changed: PropertyValues): void {
@@ -331,6 +414,7 @@ class GitRepoMonitorCard extends LitElement {
     const ciClass = ci.failed ? "bad" : ci.running ? "run" : ci.ok === ci.total ? "good" : "warn";
     const unreleased = remote.unreleased_commits ?? 0;
     const prs = pullCounts(remote);
+    const installsDelta = this._installsDelta(row);
     const coverage = local.coverage;
 
     return html`
@@ -394,8 +478,16 @@ class GitRepoMonitorCard extends LitElement {
                 >`
               : nothing}
             ${cfg.show_installs && data.installs
-              ? html`<span class="metric installs" title=${t("installs")}
-                  ><ha-icon icon="mdi:download-network"></ha-icon>${data.installs.total}</span
+              ? html`<span
+                  class="metric installs"
+                  title="${t("installs")} (${data.installs.total} ${t("installs_counted")} × ${installsFactor(
+                    data.installs,
+                  )})"
+                  ><ha-icon icon="mdi:download-network"></ha-icon>${estimatedInstalls(data.installs)}${installsDelta
+                    ? html`<sup class="delta ${installsDelta < 0 ? "down" : ""}" title=${t("installs_delta")}
+                        >${installsDelta > 0 ? "+" : ""}${installsDelta}</sup
+                      >`
+                    : nothing}</span
                 >`
               : nothing}
           </div>
@@ -413,7 +505,11 @@ class GitRepoMonitorCard extends LitElement {
     const local = data.local ?? {};
     const remote = data.remote ?? {};
     const workflows = (remote.workflows ?? []).filter((w) => !SUCCESS.has(w.state));
-    const versions = Object.entries(data.installs?.versions ?? {}).slice(0, 5);
+    // Same scale as the total shown on the row: counted installs x factor.
+    const factor = data.installs ? installsFactor(data.installs) : 1;
+    const versions = Object.entries(data.installs?.versions ?? {})
+      .slice(0, 5)
+      .map(([v, n]) => [v, Math.round(n * factor)] as const);
     const release = remote.latest_release;
     const prs = pullCounts(remote);
     const pulls = remote.pulls ?? [];
@@ -700,6 +796,9 @@ class GitRepoMonitorCard extends LitElement {
     }
     .metric sup.delta {
       color: var(--grm-ok);
+    }
+    .metric sup.delta.down {
+      color: var(--grm-bad);
     }
     .version {
       font-family: var(--code-font-family, monospace);

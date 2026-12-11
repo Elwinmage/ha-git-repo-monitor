@@ -200,6 +200,20 @@ def repo_entities(payload: dict[str, Any]) -> list[tuple[str, str, dict[str, Any
                 },
             )
         )
+        entities.append(
+            (
+                "sensor",
+                "estimated_installs",
+                {
+                    "name": "Estimated installs",
+                    "icon": "mdi:download-network-outline",
+                    "state_class": "measurement",
+                    "unit_of_measurement": "installs",
+                    # Older payloads have no estimate: fall back to the counted installs.
+                    "value_template": "{{ value_json.installs.estimated | default(value_json.installs.total) }}",
+                },
+            )
+        )
     if payload.get("local", {}).get("coverage") is not None:
         entities.append(
             (

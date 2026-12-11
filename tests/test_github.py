@@ -264,8 +264,9 @@ async def test_fetch_analytics() -> None:
 
 def test_installs_for() -> None:
     data = {"redsea": {"total": 7, "versions": {"1.0": 2, "1.1": 5}}, "odd": [1], "bare": {}}
-    assert installs_for(data, "redsea") == {"total": 7, "versions": {"1.1": 5, "1.0": 2}}
-    assert installs_for(data, "bare") == {"total": 0, "versions": {}}
+    assert installs_for(data, "redsea") == {"total": 7, "estimated": 28, "factor": 4, "versions": {"1.1": 5, "1.0": 2}}
+    assert installs_for(data, "redsea", 2.5)["estimated"] == 18
+    assert installs_for(data, "bare") == {"total": 0, "estimated": 0, "factor": 4, "versions": {}}
     assert installs_for(data, "odd") is None
     assert installs_for(data, "unknown") is None
     assert installs_for(None, "redsea") is None

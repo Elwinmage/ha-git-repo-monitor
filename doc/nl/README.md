@@ -47,6 +47,19 @@ GitHub-gegevens: laatste run van elke workflow, laatste release en de commits si
 
 Actieve installaties: afkomstig uit het openbare bestand van Home Assistant analytics, voor repository's die een integratie bevatten (`custom_components/<domain>/manifest.json`). Alleen gebruikers die de gebruiksstatistieken hebben ingeschakeld worden geteld; kaarten en blueprints hebben geen cijfer.
 
+Omdat maar een deel van de gebruikers zijn statistieken deelt, toont de kaart een schatting: de getelde installaties maal `analytics.factor` (standaard 4, in te stellen in `config.yaml`); met de muis op het getal zie je de getelde waarde. Een klein getal erboven geeft de verandering sinds gisteren (`+8`, `-4`), door de kaart gelezen uit de statistieken van de geschatte sensor; zonder verandering en tijdens de eerste dag wordt niets getoond. Beide sensoren bewaren langetermijnstatistieken, dus het verloop is te tonen met een standaardkaart:
+
+```yaml
+type: statistics-graph
+chart_type: line
+period: day
+days_to_show: 90
+stat_types: [mean]
+entities:
+  - sensor.git_ha_reefbeat_component_estimated_installs
+  - sensor.git_ha_reeftank_component_estimated_installs
+```
+
 ## Installatie
 
 Deze handleiding gaat van een lege machine naar een werkende kaart. Reken op ongeveer twintig minuten.
@@ -181,6 +194,7 @@ Eén apparaat per repository (`<host>` is `host_id`, `<repo>` de naam van de map
 | `sensor.git_<repo>_version` | versie in de werkkopie |
 | `sensor.git_<repo>_stars` | sterren (langetermijnstatistieken) |
 | `sensor.git_<repo>_active_installs` | actieve installaties (alleen integraties) |
+| `sensor.git_<repo>_estimated_installs` | geschatte actieve installaties: getelde × `analytics.factor` (standaard 4) |
 | `sensor.git_<repo>_coverage` | coverage in % (als er een rapport bestaat) |
 | `button.git_<repo>_refresh` / `_fetch` / `_rerun_failed` | commando's |
 

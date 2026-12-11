@@ -81,6 +81,7 @@ analytics:
     assert config.webhook.path == "/hook"
     assert config.repos.base_dirs == ["/srv/git"]
     assert config.analytics.enabled is True
+    assert config.analytics.factor == 4
 
 
 def test_env_overrides(tmp_path: Path) -> None:
@@ -117,6 +118,8 @@ def test_errors(tmp_path: Path) -> None:
         load_config(write(tmp_path, ""), env={})
     with pytest.raises(ConfigError, match="secret"):
         load_config(write(tmp_path, "webhook: {enabled: true}\nrepos: {base_dirs: [/a]}\n"), env={})
+    with pytest.raises(ConfigError, match="factor"):
+        load_config(write(tmp_path, "analytics: {factor: 0}\nrepos: {base_dirs: [/a]}\n"), env={})
 
 
 def test_default_env_is_os_environ(monkeypatch: pytest.MonkeyPatch) -> None:

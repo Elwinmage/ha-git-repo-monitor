@@ -124,7 +124,7 @@ class Monitor:
             return
         async with state.lock:
             state.local = await collect_local(state.info, self.config.repos.coverage_paths)
-            state.installs = installs_for(self.analytics, state.local.get("domain"))
+            state.installs = installs_for(self.analytics, state.local.get("domain"), self.config.analytics.factor)
         await self.publish_repo(slug)
 
     async def _debounced_local(self, slug: Any) -> None:
@@ -249,7 +249,9 @@ class Monitor:
             if data is not None:
                 self.analytics = data
         for slug, state in list(self.repos.items()):
-            state.installs = installs_for(self.analytics, (state.local or {}).get("domain"))
+            state.installs = installs_for(
+                self.analytics, (state.local or {}).get("domain"), self.config.analytics.factor
+            )
             await self.publish_repo(slug)
 
     # ------------------------------------------------------------------ publication

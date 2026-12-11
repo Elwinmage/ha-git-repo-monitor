@@ -45,6 +45,19 @@ GitHub data: latest run of each workflow, latest release and commits since, open
 
 Active installs: taken from the public file of Home Assistant analytics, for repositories containing an integration (`custom_components/<domain>/manifest.json`). Only users who enabled usage analytics are counted; cards and blueprints have no figure.
 
+As only some users share their analytics, the card shows an estimate: the counted installs multiplied by `analytics.factor` (4 by default, set it in `config.yaml`); hovering the figure shows the counted value. A small number above it gives the change since yesterday (`+8`, `-4`), read by the card from the statistics of the estimated sensor; nothing is shown when it did not move, nor during the first day. Both sensors keep long-term statistics, so the evolution can be plotted with a native card:
+
+```yaml
+type: statistics-graph
+chart_type: line
+period: day
+days_to_show: 90
+stat_types: [mean]
+entities:
+  - sensor.git_ha_reefbeat_component_estimated_installs
+  - sensor.git_ha_reeftank_component_estimated_installs
+```
+
 ## Installation
 
 This tutorial goes from an empty machine to a working card. Count about twenty minutes.
@@ -179,6 +192,7 @@ One device per repository (`<host>` is `host_id`, `<repo>` the directory name):
 | `sensor.git_<repo>_version` | version in the working copy |
 | `sensor.git_<repo>_stars` | stars (long-term statistics) |
 | `sensor.git_<repo>_active_installs` | active installs (integrations only) |
+| `sensor.git_<repo>_estimated_installs` | estimated active installs: counted ones × `analytics.factor` (4 by default) |
 | `sensor.git_<repo>_coverage` | coverage in % (if a report exists) |
 | `button.git_<repo>_refresh` / `_fetch` / `_rerun_failed` | commands |
 

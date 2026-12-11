@@ -63,9 +63,18 @@ export interface RepoPayload {
   ci: { total: number; ok: number; failed: number; running: number };
   stars: number | null;
   stars_delta: number | null;
-  installs: { total: number; versions: Record<string, number> } | null;
+  installs: Installs | null;
   cmd_topic: string;
   updated_at: string;
+}
+
+export interface Installs {
+  // Installs counted by the Home Assistant analytics (opt-in users only).
+  total: number;
+  // Extrapolated installs (total x factor); absent with daemons older than 0.6.
+  estimated?: number;
+  factor?: number;
+  versions: Record<string, number>;
 }
 
 export interface CardConfig {
@@ -96,6 +105,7 @@ export interface Hass {
   locale?: { language: string };
   language?: string;
   callService(domain: string, service: string, data: Record<string, unknown>): Promise<unknown>;
+  callWS?<T>(message: Record<string, unknown>): Promise<T>;
 }
 
 /** Reject a sort order the card does not know, for configurations written in YAML. */

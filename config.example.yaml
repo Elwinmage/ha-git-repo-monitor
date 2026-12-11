@@ -58,3 +58,6 @@ repos:
 analytics:
   # Active installs of custom integrations from analytics.home-assistant.io (once a day).
   enabled: true
+  # Only users who enabled analytics are counted: the estimated installs (card and
+  # sensor.git_<repo>_estimated_installs) are the counted ones multiplied by this factor.
+  factor: 4

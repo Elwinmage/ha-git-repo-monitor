@@ -45,6 +45,19 @@ Dati GitHub: ultima esecuzione di ogni workflow, ultima release e commit success
 
 Installazioni attive: prese dal file pubblico delle statistiche di Home Assistant, per i repository che contengono un'integrazione (`custom_components/<dominio>/manifest.json`). Contano solo gli utenti che hanno attivato le statistiche di utilizzo; schede e blueprint non hanno un numero.
 
+Poiché solo una parte degli utenti condivide le statistiche, la scheda mostra una stima: le installazioni contate moltiplicate per `analytics.factor` (4 di default, da impostare in `config.yaml`); passando sul numero si vede il valore contato. Un piccolo numero sopra indica la variazione da ieri (`+8`, `-4`), letta dalla scheda nelle statistiche del sensore stimato; non viene mostrato nulla se non è cambiata, né durante il primo giorno. I due sensori conservano statistiche a lungo termine, quindi l'andamento si traccia con una scheda nativa:
+
+```yaml
+type: statistics-graph
+chart_type: line
+period: day
+days_to_show: 90
+stat_types: [mean]
+entities:
+  - sensor.git_ha_reefbeat_component_estimated_installs
+  - sensor.git_ha_reeftank_component_estimated_installs
+```
+
 ## Installazione
 
 Questo tutorial parte da una macchina vuota e arriva a una scheda funzionante. Conti una ventina di minuti.
@@ -179,6 +192,7 @@ Un dispositivo per repository (`<host>` è `host_id`, `<repo>` il nome della car
 | `sensor.git_<repo>_version` | versione nella copia di lavoro |
 | `sensor.git_<repo>_stars` | stelle (statistiche a lungo termine) |
 | `sensor.git_<repo>_active_installs` | installazioni attive (solo integrazioni) |
+| `sensor.git_<repo>_estimated_installs` | installazioni attive stimate: contate × `analytics.factor` (4 di default) |
 | `sensor.git_<repo>_coverage` | copertura in % (se esiste un rapporto) |
 | `button.git_<repo>_refresh` / `_fetch` / `_rerun_failed` | comandi |
 

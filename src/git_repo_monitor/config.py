@@ -68,6 +68,8 @@ class AnalyticsConfig:
     enabled: bool = True
     interval: int = 86400
     url: str = "https://analytics.home-assistant.io/custom_integrations.json"
+    # Only part of the users share their analytics: estimated installs = counted installs x factor.
+    factor: float = 4
 
 
 @dataclass
@@ -156,6 +158,8 @@ def load_config(path: str | os.PathLike[str] | None, env: dict[str, str] | None 
         raise ConfigError("repos.base_dirs must list at least one directory")
     if config.webhook.enabled and not config.webhook.secret:
         raise ConfigError("webhook.secret is required when the webhook is enabled")
+    if config.analytics.factor <= 0:
+        raise ConfigError("analytics.factor must be greater than 0")
     if not config.webhook.path.startswith("/"):
         config.webhook.path = "/" + config.webhook.path
     return config

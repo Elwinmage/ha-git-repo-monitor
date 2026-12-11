@@ -24,8 +24,12 @@ async def fetch_analytics(session: aiohttp.ClientSession, url: str) -> dict[str,
     return data if isinstance(data, dict) else None
 
 
-def installs_for(data: dict[str, Any] | None, domain: str | None) -> dict[str, Any] | None:
-    """Return {'total', 'versions'} for an integration domain, None when absent."""
+def installs_for(data: dict[str, Any] | None, domain: str | None, factor: float = 4) -> dict[str, Any] | None:
+    """Return {'total', 'estimated', 'factor', 'versions'} for an integration domain, None when absent.
+
+    Only users who opted in to analytics are counted: ``estimated`` extrapolates the real
+    number of installations by multiplying ``total`` by ``factor``.
+    """
     if not data or not domain or domain not in data:
         return None
     entry = data[domain]
@@ -34,4 +38,5 @@ def installs_for(data: dict[str, Any] | None, domain: str | None) -> dict[str, A
     versions = entry.get("versions") or {}
     # Newest versions first is the most useful order for a quick look.
     ordered = dict(sorted(versions.items(), key=lambda item: item[1], reverse=True))
-    return {"total": entry.get("total", 0), "versions": ordered}
+    total = entry.get("total", 0)
+    return {"total": total, "estimated": round(total * factor), "factor": factor, "versions": ordered}
